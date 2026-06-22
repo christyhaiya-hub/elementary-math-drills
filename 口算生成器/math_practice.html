@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>魔力口算 - 小学数学口算练习</title>
+<style>
+:root {
+  --bg: #fef6f0; --surface: #ffffff; --text: #2d3748;
+  --text2: #8899aa; --radius: 16px; --shadow: 0 4px 20px rgba(0,0,0,0.07);
+  --correct: #22c55e; --wrong: #ef4444;
+  --g1: #ff8a8a; --g2: #ffb347; --g3: #7dd87d;
+  --g4: #7cb9e8; --g5: #b794f4; --g6: #f47eb6;
+  --primary: #ff8fab; --primary-light: #ffe4ec;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+  position: relative; overflow-x: hidden;
+}
+body::before{
+  content: ''; position: fixed; top: -80px; right: -80px;
+  width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,143,171,.15) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+body::after{
+  content: ''; position: fixed; bottom: -60px; left: -60px;
+  width: 250px; height: 250px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,185,232,.12) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+.app{max-width:800px;margin:0 auto;padding:20px 16px 40px;position:relative;z-index:1;}
+
+.header{
+  background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 50%, #fbc2eb 100%);
+  border-radius: var(--radius); padding: 28px 28px 20px;
+  color: #5a3e4a; margin-bottom: 22px;
+  position: relative; overflow: hidden;
+}
+.header-inner{display:flex;align-items:center;gap:14px;position:relative;z-index:1;}
+.header-icon{font-size:38px;line-height:1;}
+.header h1{font-size:24px;font-weight:800;letter-spacing:1px;}
+.header p{font-size:13px;opacity:.7;margin-top:2px;}
+
+.stars{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;}
+.star{position:absolute;font-size:14px;color:rgba(255,215,0,.3);animation:float 4s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-8px) rotate(15deg);}}
+
+.grade-nav{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.grade-btn{
+  flex:1;min-width:76px;padding:12px 6px;
+  border:none;border-radius:14px;
+  font-size:15px;font-weight:700;cursor:pointer;
+  color:#fff;transition:all .2s;
+  opacity:.7;box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.grade-btn:hover{transform:translateY(-3px);box-shadow:0 6px 16px rgba(0,0,0,.12);opacity:.95;}
+.grade-btn.active{opacity:1;transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.18);}
+.g1{background:var(--g1);}.g2{background:var(--g2);}
+.g3{background:var(--g3);}.g4{background:var(--g4);}
+.g5{background:var(--g5);}.g6{background:var(--g6);}
+
+.topics-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:12px;margin-bottom:18px;
+}
+.topic-card{
+  background:var(--surface);border-radius:14px;padding:20px 12px;
+  cursor:pointer;box-shadow:var(--shadow);
+  border:2px solid transparent;transition:all .2s;
+  text-align:center;
+}
+.topic-card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.09);}
+.topic-card.active{border-color:var(--primary);background:#fff5f7;}
+.topic-card .emoji{font-size:36px;display:block;margin-bottom:8px;}
+.topic-card .name{font-size:14px;font-weight:700;}
+.topic-card .desc{font-size:11px;color:var(--text2);margin-top:3px;}
+
+.count-selector{display:none;text-align:center;margin-bottom:18px;}
+.count-selector.show{display:block;}
+.count-selector .label{font-size:16px;font-weight:600;color:var(--text);margin-bottom:14px;}
+.count-selector .label span{color:var(--text2);font-weight:400;}
+.count-options{display:flex;gap:12px;justify-content:center;}
+.count-btn{
+  padding:14px 32px;border:3px solid #e5e7eb;border-radius:14px;
+  background:var(--surface);font-size:18px;font-weight:700;cursor:pointer;
+  transition:all .2s;color:var(--text);
+}
+.count-btn:hover{border-color:var(--primary);background:#fff5f7;}
+.count-btn.active{border-color:var(--primary);background:var(--primary-light);color:#d6336c;}
+.count-btn .sub{display:block;font-size:11px;font-weight:400;color:var(--text2);margin-top:2px;}
+
+.practice-area{display:none;}
+.practice-area.show{display:block;animation:fadeSlide .35s ease-out;}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.practice-card{background:var(--surface);border-radius:var(--radius);padding:24px 20px 28px;box-shadow:var(--shadow);}
+
+.progress-wrap{margin-bottom:16px;}
+.progress-bar{height:8px;background:#f0eef6;border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg, var(--primary), #ffb347);transition:width .4s ease;width:0;}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-top:4px;}
+
+.stats-bar{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:16px;flex-wrap:wrap;gap:6px;
+}
+.stats-left{display:flex;align-items:center;gap:10px;}
+.stats-right{display:flex;align-items:center;gap:8px;}
+.stat-item{font-size:13px;color:var(--text2);}
+.stat-item strong{color:var(--text);font-weight:700;}
+.stat-correct{color:var(--correct);}
+.stat-wrong{color:var(--wrong);}
+.action-btn{
+  padding:5px 12px;border:1.5px solid #e5e7eb;border-radius:8px;
+  font-size:12px;cursor:pointer;background:transparent;color:var(--text2);
+  transition:all .15s;}
+.action-btn:hover{background:#f3f4f6;border-color:#d1d5db;}
+.print-btn{
+  padding:5px 12px;border:none;border-radius:8px;
+  font-size:12px;cursor:pointer;background:var(--primary-light);color:#d6336c;
+  transition:all .15s;font-weight:600;}
+.print-btn:hover{background:#ffd4de;}
+
+.problem-area{text-align:center;padding:12px 0 6px;}
+.problem-number{font-size:13px;color:var(--text2);margin-bottom:10px;}
+.problem-number .highlight{color:var(--primary);font-weight:700;}
+.problem-text{font-size:42px;font-weight:800;margin-bottom:16px;letter-spacing:2px;}
+@media(max-width:480px){.problem-text{font-size:30px;}}
+.answer-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.answer-row input{
+  width:170px;padding:10px 14px;font-size:26px;font-weight:700;
+  text-align:center;border:2.5px solid #e5e7eb;border-radius:12px;
+  outline:none;transition:border-color .2s;font-family:inherit;
+}
+.answer-row input:focus{border-color:var(--primary);}
+.answer-row input.wrong{border-color:var(--wrong);background:#fef2f2;}
+.answer-row input.correct{border-color:var(--correct);background:#f0fdf4;}
+
+.submit-btn{
+  padding:10px 28px;font-size:17px;font-weight:700;
+  border:none;border-radius:12px;cursor:pointer;
+  background:linear-gradient(135deg, #ff8fab, #ff6f91);color:#fff;
+  transition:all .15s;box-shadow:0 3px 10px rgba(255,143,171,.3);
+}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(255,143,171,.4);}
+.submit-btn:active{transform:scale(.96);}
+.submit-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+.feedback{margin-top:8px;font-size:19px;font-weight:700;min-height:34px;}
+.feedback.correct{color:var(--correct);}
+.feedback.wrong{color:var(--wrong);}
+.feedback .correct-answer{font-weight:800;font-size:22px;}
+
+.next-btn{
+  margin-top:10px;padding:9px 26px;font-size:15px;font-weight:600;
+  border:2px solid var(--primary);border-radius:10px;
+  background:transparent;color:var(--primary);cursor:pointer;
+  transition:all .15s;}
+.next-btn:hover{background:#fff5f7;}
+
+.num-pad{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:7px;max-width:300px;margin:14px auto 0;
+}
+.num-pad button{
+  padding:12px 0;font-size:20px;font-weight:700;
+  border:1.5px solid #efeef4;border-radius:10px;
+  background:#faf9fc;cursor:pointer;transition:background .1s;
+  user-select:none;-webkit-user-select:none;
+}
+.num-pad button:hover{background:#efeef4;}
+.num-pad button:active{background:#dfdde6;}
+.num-pad .fn-key{color:var(--text2);font-size:16px;}
+.num-pad .submit-key{
+  background:linear-gradient(135deg, #ff8fab, #ff6f91);color:#fff;border-color:transparent;
+}
+.num-pad .submit-key:hover{background:#ff6f91;}
+
+.placeholder{text-align:center;padding:60px 20px;color:var(--text2);}
+.placeholder .big-emoji{font-size:72px;display:block;margin-bottom:12px;animation:bounce 2s ease-in-out infinite;}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+.placeholder p{font-size:15px;}
+
+.score-summary{text-align:center;padding:18px 0 8px;border-top:1px solid #f0eef6;margin-top:16px;}
+.score-summary .accuracy{font-size:34px;font-weight:800;}
+.score-summary .accuracy.high{color:var(--correct);}
+.score-summary .accuracy.mid{color:#f59e0b;}
+.score-summary .accuracy.low{color:var(--wrong);}
+.score-summary .detail{font-size:13px;color:var(--text2);margin-top:4px;}
+.score-summary .stars-row{font-size:28px;margin-top:6px;}
+
+.complete-screen{display:none;text-align:center;padding:24px 12px;}
+.complete-screen.show{display:block;animation:fadeSlide .4s ease-out;}
+.complete-screen .big{font-size:64px;display:block;margin-bottom:8px;}
+.complete-screen h2{font-size:24px;font-weight:800;margin-bottom:4px;}
+.complete-screen .sub{font-size:14px;color:var(--text2);margin-bottom:16px;}
+.complete-screen .result-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:360px;margin:0 auto 18px;
+}
+.complete-screen .result-item{background:#faf9fc;border-radius:12px;padding:14px 8px;}
+.complete-screen .result-item .num{font-size:28px;font-weight:800;}
+.complete-screen .result-item .lbl{font-size:12px;color:var(--text2);}
+.complete-screen .result-item.green .num{color:var(--correct);}
+.complete-screen .result-item.red .num{color:var(--wrong);}
+.complete-screen .result-item.gold .num{color:#f59e0b;}
+.complete-btn{
+  padding:12px 36px;font-size:16px;font-weight:700;
+  border:none;border-radius:12px;cursor:pointer;
+  background:linear-gradient(135deg, #ff8fab, #ff6f91);color:#fff;
+  transition:all .15s;margin:4px 6px;
+}
+.complete-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(255,143,171,.3);}
+.complete-btn.secondary{background:transparent;color:var(--text2);border:2px solid #e5e7eb;}
+.complete-btn.secondary:hover{background:#f3f4f6;}
+
+.print-worksheet{display:none;}
+@media print{
+  body{background:#fff;padding:0;margin:0;}
+  .app > *:not(.print-worksheet){display:none!important;}
+  .print-worksheet{display:block!important;padding:30px 36px;}
+  .pw-header{text-align:center;margin-bottom:20px;padding-bottom:14px;border-bottom:2px solid #333;}
+  .pw-header h2{font-size:20px;font-weight:800;}
+  .pw-header .pw-meta{font-size:13px;color:#666;margin-top:4px;}
+  .pw-info{display:flex;justify-content:space-between;font-size:14px;margin-bottom:18px;}
+  .pw-info span{border-bottom:1px solid #999;padding:0 16px 4px 4px;min-width:120px;display:inline-block;}
+  .pw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 20px;page-break-inside:avoid;}
+  .pw-q{font-size:17px;padding:6px 0;border-bottom:1px solid #eee;}
+  .pw-q .num{color:#999;margin-right:6px;font-size:14px;}
+  .pw-answer{margin-top:30px;page-break-before:always;}
+  .pw-answer h3{font-size:17px;font-weight:700;text-align:center;margin-bottom:14px;padding-top:10px;}
+  .pw-answer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 20px;}
+  .pw-a{font-size:16px;padding:4px 0;}
+  .pw-a .num{color:#999;margin-right:6px;font-size:13px;}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="header">
+    <div class="stars">
+      <span class="star" style="top:8%;left:12%;animation-delay:0s;">&#11088;</span>
+      <span class="star" style="top:20%;right:18%;animation-delay:.8s;">&#11088;</span>
+      <span class="star" style="top:60%;left:6%;animation-delay:1.6s;">&#11088;</span>
+      <span class="star" style="bottom:10%;right:10%;animation-delay:.4s;">&#11088;</span>
+    </div>
+    <div class="header-inner">
+      <div class="header-icon">&#x1F9EE;</div>
+      <div>
+        <h1>&#x9B54;&#x529B;&#x53E3;&#x7B97;</h1>
+        <p>&#x6BCF;&#x5E74;&#x7EA7;&#x53E3;&#x7B97;&#x7EC3;&#x4E60; &middot; 1-6&#x5E74;&#x7EA7; &#x5171;24&#x4E2A;&#x7EC3;&#x4E60;&#x6A21;&#x5757;</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grade-nav" id="gradeNav"></div>
+  <div class="topics-grid" id="topicsGrid"></div>
+
+  <div class="count-selector" id="countSelector">
+    <div class="label">&#x9009;&#x62E9;&#x7EC3;&#x4E60;&#x9898;&#x6570; &#x1F449; <span>&#x53EF;&#x4EE5;&#x5728;&#x7EBF;&#x7B54;&#x9898;&#xFF0C;&#x4E5F;&#x53EF;&#x4EE5;&#x4E0B;&#x8F7D;PDF&#x6253;&#x5370;&#x505A;</span></div>
+    <div class="count-options">
+      <button class="count-btn" data-qty="20">20<span class="sub">&#x7B80;&#x5355;&#x7EC3;&#x4E60;</span></button>
+      <button class="count-btn" data-qty="50">50<span class="sub">&#x6807;&#x51C6;&#x7EC3;&#x4E60;</span></button>
+      <button class="count-btn" data-qty="100">100<span class="sub">&#x52A0;&#x5F3A;&#x7EC3;&#x4E60;</span></button>
+    </div>
+  </div>
+
+  <div class="practice-area" id="practiceArea">
+    <div class="practice-card">
+      <div class="progress-wrap">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-label">
+          <span id="progressLabel">0 / 0</span>
+          <span id="progressPct">0%</span>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stats-left">
+          <span class="stat-item" id="statsTopic"></span>
+        </div>
+        <div class="stats-right">
+          <span class="stat-item stat-correct">&#10003; <strong id="scoreCorrect">0</strong></span>
+          <span class="stat-item stat-wrong">&#10007; <strong id="scoreWrong">0</strong></span>
+          <button class="action-btn" id="backBtn">&#8592; &#x6362;&#x4E00;&#x6362;</button>
+          <button class="print-btn" id="printBtn" onclick="generatePrintable()">&#x1F4C4; &#x4E0B;&#x8F7D;PDF</button>
+        </div>
+      </div>
+
+      <div class="problem-area" id="problemArea">
+        <div class="problem-number" id="problemNumber"></div>
+        <div class="problem-text" id="problemText">0 + 0 = ?</div>
+        <div class="answer-row">
+          <input type="text" id="answerInput" inputmode="text" autocomplete="off" placeholder="?">
+          <button class="submit-btn" id="submitBtn">&#x63D0;&#x4EA4;</button>
+        </div>
+        <div class="feedback" id="feedback"></div>
+        <button class="next-btn" id="nextBtn" style="display:none;">&#x4E0B;&#x4E00;&#x9898; &#8594;</button>
+      </div>
+
+      <div class="complete-screen" id="completeScreen">
+        <span class="big">&#x1F389;</span>
+        <h2>&#x5168;&#x90E8;&#x5B8C;&#x6210;&#xFF01;</h2>
+        <div class="sub" id="completeMsg"></div>
+        <div class="result-grid" id="resultGrid">
+          <div class="result-item green"><div class="num" id="resCorrect">0</div><div class="lbl">&#x6B63;&#x786E;</div></div>
+          <div class="result-item red"><div class="num" id="resWrong">0</div><div class="lbl">&#x9519;&#x8BEF;</div></div>
+          <div class="result-item gold"><div class="num" id="resPct">0%</div><div class="lbl">&#x6B63;&#x786E;&#x7387;</div></div>
+        </div>
+        <div>
+          <button class="complete-btn" onclick="practiceAgain()">&#x518D;&#x7EC3;&#x4E00;&#x6B21;</button>
+          <button class="complete-btn secondary" onclick="backToTopics()">&#x6362;&#x4E2A;&#x7EC3;&#x4E60;</button>
+        </div>
+      </div>
+
+      <div class="num-pad" id="numPad"></div>
+      <div class="score-summary" id="scoreSummary"></div>
+    </div>
+  </div>
+
+  <div class="placeholder" id="placeholderView">
+    <span class="big-emoji">&#x1F446;</span>
+    <p>&#x8BF7;&#x5148;&#x9009;&#x62E9;&#x4E00;&#x4E2A;&#x5E74;&#x7EA7;&#x548C;&#x7EC3;&#x4E60;&#x5185;&#x5BB9;</p>
+  </div>
+
+  <div class="print-worksheet" id="printWorksheet"></div>
+</div>
+
+<script>
+var rand=function(a,b){return Math.floor(Math.random()*(b-a+1))+a;};
+var pick=function(a){return a[rand(0,a.length-1)];};
+var gcd=function(a,b){return b?gcd(b,a%b):Math.abs(a);};
+var reduce=function(n,d){var g=gcd(n,d);return[n/g,d/g];};
+var fracStr=function(n,d){var a=reduce(n,d);return a[1]===1?String(a[0]):a[0]+'/'+a[1];};
+var parseFrac=function(s){
+  s=s.trim();
+  if(s.indexOf('/')!==-1){var p=s.split('/');var a=parseFloat(p[0]),b=parseFloat(p[1]);return[a,b||1];}
+  var n=parseFloat(s);return isNaN(n)?null:[n,1];
+};
+var fracEq=function(n1,d1,n2,d2){var a=reduce(n1,d1),b=reduce(n2,d2);return a[0]===b[0]&&a[1]===b[1];};
+
+// Grade & Topic Definitions
+var GRADES=[
+  {id:1,label:'\u4E00\u5E74\u7EA7',cls:'g1',topics:[
+    {id:'g1-a10',name:'10\u4EE5\u5185\u7684\u52A0\u51CF\u6CD5',emoji:'\uD83D\uDD22',desc:'\u52A0\u51CF\u6CD5\u57FA\u7840',gen:function(){var op=pick(['+','-']);if(op==='+'){var a=rand(0,9),b=rand(0,9-a);return{q:a+' + '+b+' = ?',a:a+b};}var a=rand(1,10),b=rand(0,a-1);return{q:a+' - '+b+' = ?',a:a-b};}},
+    {id:'g1-carry20',name:'20\u4EE5\u5185\u8FDB\u4F4D\u52A0\u6CD5',emoji:'\u2795',desc:'\u51D1\u5341\u6CD5',gen:function(){var a=rand(2,9),b=rand(11-a,9);return{q:a+' + '+b+' = ?',a:a+b};}},
+    {id:'g1-borrow20',name:'20\u4EE5\u5185\u9000\u4F4D\u51CF\u6CD5',emoji:'\u2796',desc:'\u7834\u5341\u6CD5',gen:function(){var a=rand(11,19),b=rand(a-9,9);return{q:a+' - '+b+' = ?',a:a-b};}},
+    {id:'g1-hundred',name:'\u6574\u5341\u6570\u52A0\u51CF\u6CD5',emoji:'\uD83D\uDCAF',desc:'100\u4EE5\u5185\u6574\u5341\u6570',gen:function(){var op=pick(['+','-']);if(op==='+'){var a=rand(1,9),b=rand(0,9-a);return{q:(a*10)+' + '+(b*10)+' = ?',a:(a+b)*10};}var a=rand(2,9),b=rand(1,a-1);return{q:(a*10)+' - '+(b*10)+' = ?',a:(a-b)*10};}},
+  ]},
+  {id:2,label:'\u4E8C\u5E74\u7EA7',cls:'g2',topics:[
+    {id:'g2-add100',name:'100\u4EE5\u5185\u52A0\u51CF\u6CD5',emoji:'\uD83D\uDD22',desc:'\u4E24\u4F4D\u6570\u52A0\u51CF',gen:function(){var op=pick(['+','-']);if(op==='+'){var a=rand(11,80),b=rand(10,99-a);return{q:a+' + '+b+' = ?',a:a+b};}var a=rand(21,99),b=rand(10,a-11);return{q:a+' - '+b+' = ?',a:a-b};}},
+    {id:'g2-mul',name:'\u8868\u5185\u4E58\u6CD5',emoji:'\u2716\uFE0F',desc:'1~9\u7684\u4E58\u6CD5\u53E3\u8BC0',gen:function(){var a=rand(2,9),b=rand(2,9);return{q:a+' \u00D7 '+b+' = ?',a:a*b};}},
+    {id:'g2-div',name:'\u8868\u5185\u9664\u6CD5',emoji:'\u2797',desc:'\u4E58\u6CD5\u53E3\u8BC0\u6C42\u5546',gen:function(){var a=rand(2,9),b=rand(2,9),c=a*b;return{q:c+' \u00F7 '+a+' = ?',a:b};}},
+    {id:'g2-mix',name:'\u52A0\u51CF\u4E58\u9664\u6DF7\u5408',emoji:'\uD83D\uDD04',desc:'\u4E24\u6B65\u6DF7\u5408\u8FD0\u7B97',gen:function(){var a=rand(2,9),b=rand(2,9),c=rand(1,9);var t=rand(1,3);if(t===1)return{q:a+'\u00D7'+b+'+'+c+'=?',a:a*b+c};var r=a*b-c;if(r<0||t===2)return{q:c+'+'+a+'\u00D7'+b+'=?',a:c+a*b};return{q:a+'\u00D7'+b+'-'+c+'=?',a:r};}},
+  ]},
+  {id:3,label:'\u4E09\u5E74\u7EA7',cls:'g3',topics:[
+    {id:'g3-add10k',name:'\u4E07\u4EE5\u5185\u52A0\u51CF\u6CD5',emoji:'\uD83D\uDD22',desc:'\u56DB\u4F4D\u6570\u52A0\u51CF',gen:function(){var op=pick(['+','-']);if(op==='+'){var a=rand(100,4000),b=rand(100,9000-a);return{q:a+' + '+b+' = ?',a:a+b};}var a=rand(500,9000),b=rand(100,a-200);return{q:a+' - '+b+' = ?',a:a-b};}},
+    {id:'g3-mul1',name:'\u4E24\u4F4D\u6570\u4E58\u4E00\u4F4D\u6570',emoji:'\u2716\uFE0F',desc:'\u591A\u4F4D\u6570\u4E58\u6CD5\u57FA\u7840',gen:function(){var a=rand(11,99),b=rand(2,9);return{q:a+' \u00D7 '+b+' = ?',a:a*b};}},
+    {id:'g3-div1',name:'\u9664\u6570\u662F\u4E00\u4F4D\u6570\u9664\u6CD5',emoji:'\u2797',desc:'\u53E3\u7B97\u9664\u6CD5',gen:function(){var b=rand(2,9);var maxQ=Math.floor(99/b);if(maxQ<11)return this.gen();var q=rand(11,maxQ);return{q:(b*q)+' \u00F7 '+b+' = ?',a:q};}},
+    {id:'g3-frac',name:'\u5206\u6570\u7B80\u5355\u8BA1\u7B97',emoji:'\uD83C\uDF55',desc:'\u540C\u5206\u6BCD\u52A0\u51CF',gen:function(){var d=rand(2,8),op=pick(['+','-']);if(op==='+'){var n1=rand(1,Math.floor(d/2)),n2=rand(1,d-n1-1);return{q:n1+'/'+d+' + '+n2+'/'+d+' = ?',a:fracStr(n1+n2,d)};}var n1=rand(2,d-1),n2=rand(1,n1-1);return{q:n1+'/'+d+' - '+n2+'/'+d+' = ?',a:fracStr(n1-n2,d)};}},
+  ]},
+  {id:4,label:'\u56DB\u5E74\u7EA7',cls:'g4',topics:[
+    {id:'g4-mul2',name:'\u4E09\u4F4D\u6570\u4E58\u4E24\u4F4D\u6570',emoji:'\u2716\uFE0F',desc:'\u591A\u4F4D\u6570\u4E58\u6CD5',gen:function(){var a=rand(101,999),b=rand(11,50);return{q:a+' \u00D7 '+b+' = ?',a:a*b};}},
+    {id:'g4-div2',name:'\u9664\u6570\u662F\u4E24\u4F4D\u6570\u9664\u6CD5',emoji:'\u2797',desc:'\u4E24\u4F4D\u6570\u9664\u6CD5',gen:function(){var b=rand(11,50),q=rand(11,30),a=b*q;return{q:a+' \u00F7 '+b+' = ?',a:q};}},
+    {id:'g4-dec',name:'\u5C0F\u6570\u52A0\u51CF\u6CD5',emoji:'\uD83D\uDD22',desc:'\u4E00\u4F4D\u5C0F\u6570\u52A0\u51CF',gen:function(){var op=pick(['+','-']);if(op==='+'){var a=rand(10,500),b=rand(10,1000-a);return{q:(a/10).toFixed(1)+' + '+(b/10).toFixed(1)+' = ?',a:+(a+b)/10};}var a=rand(30,1000),b=rand(10,a-10);return{q:(a/10).toFixed(1)+' - '+(b/10).toFixed(1)+' = ?',a:+(a-b)/10};}},
+    {id:'g4-large',name:'\u5927\u6570\u7684\u8BA4\u8BC6',emoji:'\uD83C\uDF0C',desc:'\u4E07\u4EE5\u4E0A\u6570\u52A0\u51CF',gen:function(){var op=pick(['+','-']);if(op==='+'){var a=rand(10000,500000)*10,b=rand(10000,500000)*10;return{q:a+' + '+b+' = ?',a:a+b};}var a=rand(200000,5000000)*10,b=rand(10000,199999)*10;return{q:a+' - '+b+' = ?',a:a-b};}},
+  ]},
+  {id:5,label:'\u4E94\u5E74\u7EA7',cls:'g5',topics:[
+    {id:'g5-decmul',name:'\u5C0F\u6570\u4E58\u6CD5',emoji:'\u2716\uFE0F',desc:'\u5C0F\u6570\u00D7\u5C0F\u6570',gen:function(){var dp=pick([1,2]);var a=rand(5,99),b=rand(2,99);var mult=Math.pow(10,dp);var na=a/mult,nb=b/mult;return{q:na.toFixed(dp)+' \u00D7 '+nb.toFixed(dp)+' = ?',a:+((na*nb)).toFixed(dp*2)};}},
+    {id:'g5-decdiv',name:'\u5C0F\u6570\u9664\u6CD5',emoji:'\u2797',desc:'\u5C0F\u6570\u9664\u6CD5',gen:function(){var dp=pick([1,2]);var d=rand(2,99)/Math.pow(10,dp),q=rand(1,99)/Math.pow(10,dp);var n=+(d*q).toFixed(dp*2);return{q:n+' \u00F7 '+d.toFixed(dp)+' = ?',a:+q.toFixed(dp)};}},
+    {id:'g5-fracadd',name:'\u5206\u6570\u52A0\u51CF\u6CD5',emoji:'\uD83C\uDF55',desc:'\u5F02\u5206\u6BCD\u52A0\u51CF',gen:function(){var op=pick(['+','-']);var pairs=[[2,3],[2,5],[2,7],[3,4],[3,5],[3,8],[4,5],[4,7],[5,6]];var d1d2=pick(pairs);var d1=d1d2[0],d2=d1d2[1];var n1=rand(1,d1-1),n2=rand(1,d2-1);if(op==='+')return{q:n1+'/'+d1+' + '+n2+'/'+d2+' = ?',a:fracStr(n1*d2+n2*d1,d1*d2)};var num=n1*d2-n2*d1;if(num<=0){var n2b=rand(1,Math.max(1,Math.floor(n1*d2/d1-1)||1));return{q:n1+'/'+d1+' - '+n2b+'/'+d2+' = ?',a:fracStr(n1*d2-n2b*d1,d1*d2)}};return{q:n1+'/'+d1+' - '+n2+'/'+d2+' = ?',a:fracStr(num,d1*d2)};}},
+  ]},
+  {id:6,label:'\u516D\u5E74\u7EA7',cls:'g6',topics:[
+    {id:'g6-fmul',name:'\u5206\u6570\u4E58\u6CD5',emoji:'\u2716\uFE0F',desc:'\u5206\u6570\u00D7\u5206\u6570',gen:function(){var d1=rand(2,8),d2=rand(2,8),n1=rand(1,d1-1),n2=rand(1,d2-1);return{q:n1+'/'+d1+' \u00D7 '+n2+'/'+d2+' = ?',a:fracStr(n1*n2,d1*d2)};}},
+    {id:'g6-fdiv',name:'\u5206\u6570\u9664\u6CD5',emoji:'\u2797',desc:'\u5206\u6570\u00F7\u5206\u6570',gen:function(){var d1=rand(2,7),d2=rand(2,7),n1=rand(1,d1-1),n2=rand(1,d2-1);return{q:n1+'/'+d1+' \u00F7 '+n2+'/'+d2+' = ?',a:fracStr(n1*d2,d1*n2)};}},
+    {id:'g6-pct',name:'\u767E\u5206\u6570\u8BA1\u7B97',emoji:'\uD83D\uDCAF',desc:'\u767E\u5206\u6570\u4E0E\u5C0F\u6570\u4E92\u5316',gen:function(){var t=rand(1,3);if(t===1){var n=rand(5,95);return{q:n+'% = ?',a:n/100};}if(t===2){var n=rand(5,95);return{q:(n/100).toFixed(2)+' = ?%',a:n};}var p=rand(5,50),w=rand(10,200);return{q:w+'\u7684'+p+'%\u662F\u591A\u5C11\uFF1F',a:w*p/100};}},
+    {id:'g6-ratio',name:'\u6BD4',emoji:'\u2696\uFE0F',desc:'\u5316\u7B80\u6BD4 / \u6C42\u6BD4\u503C',gen:function(){var t=pick(['simple','value']);if(t==='simple'){var factors=[2,3,5,7,10,15,20,30];var f=pick(factors);var a=rand(1,6)*f,b=rand(1,6)*f;var rab=reduce(a,b);return{q:'\u5316\u7B80\u6BD4\uFF1A'+a+' : '+b,a:rab[0]+':'+rab[1]};}var a=rand(1,9),b=rand(1,9);return{q:'\u6C42\u6BD4\u503C\uFF1A'+(a*pick([10,1]))+' : '+(b*pick([10,1])),a:fracStr(a,b)};}},
+  ]},
+];
+
+// State
+var state={grade:null,topic:null,targetQty:null,correct:0,wrong:0,count:0,answered:false,prob:null};
+
+// DOM refs
+function $(id){return document.getElementById(id);}
+var gradeNav=$('gradeNav'),topicsGrid=$('topicsGrid'),countSelector=$('countSelector');
+var practiceArea=$('practiceArea'),placeholderView=$('placeholderView');
+var problemNumber=$('problemNumber'),problemText=$('problemText'),answerInput=$('answerInput');
+var submitBtn=$('submitBtn'),feedback=$('feedback'),nextBtn=$('nextBtn');
+var backBtn=$('backBtn'),printBtn=$('printBtn'),numPad=$('numPad');
+var statsTopic=$('statsTopic'),scoreCorrect=$('scoreCorrect'),scoreWrong=$('scoreWrong');
+var scoreSummary=$('scoreSummary'),progressFill=$('progressFill');
+var progressLabel=$('progressLabel'),progressPct=$('progressPct');
+var completeScreen=$('completeScreen'),problemArea=$('problemArea'),resCorrect=$('resCorrect');
+var resWrong=$('resWrong'),resPct=$('resPct'),completeMsg=$('completeMsg'),printWorksheet=$('printWorksheet');
+
+// Render Functions
+function renderGradeNav(){
+  var html='';
+  for(var i=0;i<GRADES.length;i++){
+    var g=GRADES[i];
+    html+='<button class="grade-btn '+g.cls+(state.grade===g.id?' active':'')+'" data-grade="'+g.id+'">'+g.label+'</button>';
+  }
+  gradeNav.innerHTML=html;
+  var btns=gradeNav.querySelectorAll('.grade-btn');
+  for(var i=0;i<btns.length;i++){
+    (function(btn){btn.addEventListener('click',function(){selectGrade(parseInt(btn.getAttribute('data-grade')));});})(btns[i]);
+  }
+}
+
+function renderTopics(){
+  var g=null;
+  for(var i=0;i<GRADES.length;i++){if(GRADES[i].id===state.grade){g=GRADES[i];break;}}
+  if(!g){topicsGrid.innerHTML='';return;}
+  var html='';
+  for(var i=0;i<g.topics.length;i++){
+    var t=g.topics[i];
+    html+='<div class="topic-card'+(state.topic===t.id?' active':'')+'" data-topic="'+t.id+'"><span class="emoji">'+t.emoji+'</span><div class="name">'+t.name+'</div><div class="desc">'+t.desc+'</div></div>';
+  }
+  topicsGrid.innerHTML=html;
+  var cards=topicsGrid.querySelectorAll('.topic-card');
+  for(var i=0;i<cards.length;i++){
+    (function(card){card.addEventListener('click',function(){selectTopic(card.getAttribute('data-topic'));});})(cards[i]);
+  }
+}
+
+function renderNumPad(){
+  var keys=['7','8','9','4','5','6','1','2','3','.','0','/','\u232B'];
+  var html='';
+  for(var i=0;i<keys.length;i++){
+    html+='<button class="'+(keys[i]==='\u232B'?'fn-key':'')+'">'+keys[i]+'</button>';
+  }
+  numPad.innerHTML=html;
+  var sub=document.createElement('button');
+  sub.className='submit-key';sub.textContent='\u786E\u5B9A';
+  sub.addEventListener('click',function(){submitAnswer();});
+  numPad.appendChild(sub);
+  var btns=numPad.querySelectorAll('button:not(.submit-key)');
+  for(var i=0;i<btns.length;i++){
+    (function(btn){btn.addEventListener('click',function(){
+      if(btn.textContent==='\u232B')answerInput.value=answerInput.value.slice(0,-1);
+      else answerInput.value+=btn.textContent;
+      answerInput.focus();
+    });})(btns[i]);
+  }
+}
+
+// Navigation
+function selectGrade(id){
+  state.grade=id;state.topic=null;state.targetQty=null;resetScore();
+  practiceArea.classList.remove('show');completeScreen.classList.remove('show');
+  problemArea.style.display='';countSelector.classList.remove('show');
+  placeholderView.style.display='';renderGradeNav();renderTopics();
+}
+
+function selectTopic(id){
+  state.topic=id;state.targetQty=null;resetScore();
+  placeholderView.style.display='none';practiceArea.classList.remove('show');
+  completeScreen.classList.remove('show');problemArea.style.display='';
+  renderGradeNav();renderTopics();showCountSelector();
+}
+
+function showCountSelector(){
+  countSelector.classList.add('show');
+  var btns=countSelector.querySelectorAll('.count-btn');
+  for(var i=0;i<btns.length;i++){
+    (function(btn){btn.addEventListener('click',function(){
+      state.targetQty=parseInt(btn.getAttribute('data-qty'));
+      var all=countSelector.querySelectorAll('.count-btn');
+      for(var j=0;j<all.length;j++)all[j].classList.remove('active');
+      btn.classList.add('active');
+      startPractice();
+    },{once:true});})(btns[i]);
+  }
+}
+
+// Practice
+function startPractice(){
+  state.count=0;state.correct=0;state.wrong=0;state.prob=null;state.answered=false;
+  practiceArea.classList.add('show');countSelector.classList.remove('show');
+  progressFill.style.width='0%';updateStats();
+  completeScreen.classList.remove('show');problemArea.style.display='';
+  newProblem();
+}
+
+function getCurrentTopic(){
+  if(!state.grade||!state.topic)return null;
+  for(var i=0;i<GRADES.length;i++){if(GRADES[i].id===state.grade){
+    var g=GRADES[i];
+    for(var j=0;j<g.topics.length;j++){if(g.topics[j].id===state.topic)return g.topics[j];}
+  }}
+  return null;
+}
+
+function newProblem(){
+  if(state.count>=state.targetQty){showComplete();return;}
+  var topic=getCurrentTopic();if(!topic)return;
+  state.answered=false;state.prob=topic.gen();state.count++;
+  problemArea.style.display='';completeScreen.classList.remove('show');
+  problemNumber.innerHTML='\u7B2C <span class="highlight">'+state.count+'</span> / '+state.targetQty+' \u9898';
+  problemText.textContent=state.prob.q;
+  answerInput.value='';answerInput.className='';answerInput.disabled=false;answerInput.focus();
+  feedback.textContent='';feedback.className='feedback';
+  submitBtn.disabled=false;nextBtn.style.display='none';
+  updateStats();updateProgress();
+}
+
+function updateProgress(){
+  if(!state.targetQty)return;
+  var pct=Math.round((state.count-1)/state.targetQty*100);
+  progressFill.style.width=Math.min(pct,100)+'%';
+  progressLabel.textContent=(state.count-1)+' / '+state.targetQty;
+  progressPct.textContent=Math.min(pct,100)+'%';
+}
+
+function updateStats(){
+  var topic=getCurrentTopic();
+  statsTopic.textContent=topic?topic.name:'';
+  scoreCorrect.textContent=state.correct;
+  scoreWrong.textContent=state.wrong;
+  var total=state.correct+state.wrong;
+  if(total>0){
+    var pct=Math.round(state.correct/total*100);
+    var cls=pct>=80?'high':pct>=50?'mid':'low';
+    var stars=pct>=90?'\u2B50\u2B50\u2B50':pct>=70?'\u2B50\u2B50':'\u2B50';
+    scoreSummary.innerHTML='<div class="accuracy '+cls+'">'+pct+'%</div><div class="stars-row">'+stars+'</div><div class="detail">\u5171 '+total+' \u9898 \u00B7 \u6B63\u786E '+state.correct+' \u9898 \u00B7 \u9519\u8BEF '+state.wrong+' \u9898</div>';
+  }else scoreSummary.innerHTML='';
+}
+
+function resetScore(){
+  state.correct=0;state.wrong=0;state.count=0;state.prob=null;
+  updateStats();progressFill.style.width='0%';
+  progressLabel.textContent='0 / 0';progressPct.textContent='0%';
+}
+
+// Answer Checking
+function normalizeAnswer(str){
+  str=str.trim().replace(/\s/g,'');if(str==='')return null;
+  var num=parseFloat(str);
+  if(!isNaN(num)&&str.indexOf('/')===-1&&str.indexOf(':')===-1)return{type:'number',val:num};
+  if(str.indexOf('/')!==-1){var p=str.split('/');if(p.length===2){var n=parseFloat(p[0]),d=parseFloat(p[1]);if(!isNaN(n)&&!isNaN(d)&&d!==0)return{type:'frac',n:n,d:d};}}
+  if(str.indexOf(':')!==-1){var p=str.split(':');if(p.length===2){var a=parseInt(p[0]),b=parseInt(p[1]);if(!isNaN(a)&&!isNaN(b))return{type:'ratio',a:a,b:b};}}
+  return{type:'raw',raw:str};
+}
+
+function checkAnswer(userAns,expected){
+  var es=String(expected);var u=normalizeAnswer(userAns);if(!u)return false;
+  if(es.indexOf(':')!==-1){
+    if(u.type==='ratio'){var eArr=es.split(':');var ea=parseInt(eArr[0]),eb=parseInt(eArr[1]);return Math.abs(u.a/u.b-ea/eb)<0.001;}
+    return u.raw===es;
+  }
+  var eFrac=parseFrac(es);if(!eFrac)return false;
+  if(u.type==='number'){var eNum=eFrac[1]===1?eFrac[0]:eFrac[0]/eFrac[1];return Math.abs(u.val-eNum)<0.001;}
+  if(u.type==='frac')return fracEq(u.n,u.d,eFrac[0],eFrac[1]);
+  return u.raw===es;
+}
+
+function submitAnswer(){
+  if(state.answered||!state.prob)return;
+  var val=answerInput.value.trim();if(val==='')return;
+  var correct=checkAnswer(val,state.prob.a);
+  state.answered=true;answerInput.disabled=true;submitBtn.disabled=true;
+  if(correct){state.correct++;answerInput.className='correct';feedback.textContent='\u2714 \u56DE\u7B54\u6B63\u786E\uFF01';feedback.className='feedback correct';}
+  else{state.wrong++;answerInput.className='wrong';feedback.innerHTML='\u2718 \u7B54\u9519\u4E86\u2026\u2026 \u6B63\u786E\u7B54\u6848\u662F\uFF1A<span class="correct-answer">'+String(state.prob.a)+'</span>';feedback.className='feedback wrong';}
+  updateStats();
+  if(state.count>=state.targetQty)nextBtn.textContent='\u67E5\u770B\u6210\u7EE9 \u2192';
+  else nextBtn.textContent='\u4E0B\u4E00\u9898 \u2192';
+  nextBtn.style.display='inline-block';
+}
+
+function nextProblemAction(){
+  if(state.count>=state.targetQty){showComplete();return;}
+  newProblem();
+}
+
+function showComplete(){
+  problemArea.style.display='none';completeScreen.classList.add('show');
+  nextBtn.style.display='none';
+  var total=state.correct+state.wrong;
+  resCorrect.textContent=state.correct;
+  resWrong.textContent=state.wrong;
+  var pct=total>0?Math.round(state.correct/total*100):0;
+  resPct.textContent=pct+'%';
+  var stars=pct>=90?'\u2B50\u2B50\u2B50 \u592A\u68D2\u4E86\uFF01':pct>=70?'\u2B50\u2B50 \u4E0D\u9519\u54E6\uFF01':'\u2B50 \u7EE7\u7EED\u52A0\u6CB9\uFF01';
+  completeMsg.textContent=stars;
+  progressFill.style.width='100%';
+  progressLabel.textContent=state.targetQty+' / '+state.targetQty;
+  progressPct.textContent='100%';
+}
+function practiceAgain(){startPractice();}
+function backToTopics(){selectGrade(state.grade);}
+
+// PDF / Print
+function generatePrintable(){
+  if(!state.grade||!state.topic){alert('请先选择年级和练习内容');return;}
+  var topic=getCurrentTopic();if(!topic)return;
+  var n=state.targetQty||20;
+  var gLabel='';
+  for(var i=0;i<GRADES.length;i++){if(GRADES[i].id===state.grade){gLabel=GRADES[i].label;break;}}
+  // Generate N random questions
+  var qs=[];for(var i=0;i<n;i++){var p=topic.gen();qs.push({q:p.q,a:p.a});}
+  // Build printable HTML
+  var html='<html><head><meta charset="utf-8"><title>魔力口算 - '+gLabel+'</title>';
+  html+='<style>body{font-family:"PingFang SC","Noto Sans SC",sans-serif;padding:30px 36px;color:#333;}';
+  html+='.hdr{text-align:center;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #333;}';
+  html+='.hdr h1{font-size:20px;font-weight:800;margin:0;}';
+  html+='.hdr .sub{font-size:13px;color:#666;margin-top:4px;}';
+  html+='.info{display:flex;justify-content:space-between;font-size:14px;margin-bottom:16px;}';
+  html+='.info span{border-bottom:1px solid #999;padding:0 16px 4px 4px;min-width:100px;display:inline-block;}';
+  html+='.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 20px;}';
+  html+='.q{font-size:16px;padding:5px 0;border-bottom:1px solid #eee;}';
+  html+='.q .num{color:#999;margin-right:5px;font-size:13px;}';
+  html+='.ans{margin-top:30px;page-break-before:always;}';
+  html+='.ans h2{font-size:17px;font-weight:700;text-align:center;margin-bottom:12px;}';
+  html+='.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 20px;}';
+  html+='.a{font-size:15px;padding:3px 0;}';
+  html+='.a .num{color:#999;margin-right:5px;font-size:12px;}';
+  html+='</style></head><body>';
+  html+='<div class="hdr"><h1>魔力口算 &middot; '+gLabel+'</h1><div class="sub">'+topic.name+' &middot; 共'+n+'题</div></div>';
+  html+='<div class="info"><span>姓名：</span><span>日期：</span><span>用时：</span><span>得分：</span></div>';
+  html+='<div class="grid">';
+  for(var i=0;i<qs.length;i++){
+    var qt=qs[i].q;
+    var dt=qt.indexOf('?')!==-1?qt.replace('?','____'):qt+' = ____';
+    html+='<div class="q"><span class="num">'+(i+1)+'.</span> '+dt+'</div>';
+  }
+  html+='</div>';
+  html+='<div class="ans"><h2>参考答案</h2><div class="agrid">';
+  for(var i=0;i<qs.length;i++){
+    html+='<div class="a"><span class="num">'+(i+1)+'.</span> '+qs[i].a+'</div>';
+  }
+  html+='</div></div></body></html>';
+  var w=window.open('','_blank');
+  if(w){w.document.write(html);w.document.close();setTimeout(function(){w.print();},300);}
+  else{alert('弹出窗口被拦截了，请允许弹出窗口后重试');}
+}// Init
+document.addEventListener('DOMContentLoaded',function(){
+  renderGradeNav();renderTopics();renderNumPad();selectGrade(1);
+  submitBtn.addEventListener('click',submitAnswer);
+  answerInput.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();if(state.answered)nextProblemAction();else submitAnswer();}
+  });
+  var oldNextBtn=nextBtn;
+  nextBtn.addEventListener('click',function(){if(!state.topic)return;nextProblemAction();});
+  
+  backBtn.addEventListener('click',function(){practiceArea.classList.remove('show');placeholderView.style.display='';state.topic=null;state.targetQty=null;renderTopics();});
+});
+</script>
+</body>
+</html>
